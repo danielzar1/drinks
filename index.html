@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Tally">
+<meta name="robots" content="noindex">
+<title>The Tally</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍻</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #120a2a;
+  --ink: #f6f2ff;
+  --ink-2: rgba(246, 242, 255, .72);
+  --ink-3: rgba(246, 242, 255, .5);
+  --glass: rgba(255, 255, 255, .065);
+  --glass-2: rgba(255, 255, 255, .11);
+  --line: rgba(255, 255, 255, .13);
+  --gold: #ffd166;
+  --red: #ff4d6d;
+  --amber: #ffb547;
+  --green: #3ee6a0;
+  --radius: 22px;
+  --font: "Bricolage Grotesque", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: var(--font);
+  background: var(--bg);
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(900px 600px at -10% -10%, #4a1f8f 0%, transparent 60%),
+    radial-gradient(800px 700px at 110% 20%, #8f1f63 0%, transparent 55%),
+    radial-gradient(900px 700px at 50% 120%, #1f4a8f 0%, transparent 60%),
+    var(--bg);
+}
+.bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.bubbles span {
+  position: absolute; bottom: -40px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,.06) 60%);
+  animation: rise linear infinite;
+  opacity: .35;
+}
+@keyframes rise {
+  0% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-55vh) translateX(14px); }
+  100% { transform: translateY(-115vh) translateX(-10px); }
+}
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 580px; margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+}
+header { text-align: center; margin: 6px 0 18px; }
+h1 {
+  margin: 0;
+  font-size: clamp(46px, 14vw, 72px);
+  line-height: .95;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(100deg, var(--gold) 0%, #ff8fab 45%, #b69cff 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub { margin-top: 8px; color: var(--ink-2); font-size: 15px; font-weight: 500; }
+.pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-top: 12px; padding: 6px 12px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; color: var(--ink-2);
+}
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+.pill.live i { background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+
+.card {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.logger { padding: 18px; }
+.label { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 10px; }
+.who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.chip {
+  appearance: none; border: 1px solid var(--line); background: var(--glass);
+  color: var(--ink); font: inherit; border-radius: 18px;
+  padding: 10px 4px 9px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: transform .15s ease, border-color .2s, background .2s, box-shadow .2s;
+  min-height: 78px;
+}
+.chip:active { transform: scale(.95); }
+.chip .av { width: 36px; height: 36px; font-size: 16px; }
+.chip span.n { font-size: 14px; font-weight: 700; }
+.chip[aria-pressed="true"] {
+  border-color: var(--c); background: rgba(255,255,255,.14); background: color-mix(in srgb, var(--c) 22%, transparent);
+  box-shadow: 0 0 0 1px var(--c) inset, 0 8px 24px -8px var(--c);
+}
+.av {
+  border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #160b2e;
+  background: var(--c);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  flex: none;
+}
+.select-wrap { position: relative; margin-bottom: 14px; }
+.select-wrap::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 10px; height: 10px;
+  border-right: 2.5px solid var(--ink-2); border-bottom: 2.5px solid var(--ink-2);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+select {
+  width: 100%; height: 58px; appearance: none; -webkit-appearance: none;
+  background: rgba(10, 5, 25, .45); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px;
+  padding: 0 46px 0 16px; font: 600 18px var(--font); cursor: pointer;
+}
+select:focus-visible, .chip:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+option, optgroup { background: #1d1240; color: var(--ink); }
+.cheers {
+  width: 100%; height: 62px; border: 0; border-radius: 18px; cursor: pointer;
+  font: 800 21px var(--font); letter-spacing: -.01em; color: #160b2e;
+  background: var(--c, var(--gold));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c, var(--gold)) 75%, #fff), var(--c, var(--gold)));
+  box-shadow: 0 12px 30px -10px var(--c, var(--gold));
+  transition: transform .12s ease, filter .2s;
+}
+.cheers:active { transform: scale(.97); filter: brightness(1.1); }
+.cheers:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 26px 4px 10px; }
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.p {
+  position: relative; padding: 14px 14px 12px; overflow: hidden;
+  border-color: var(--line);
+  border-color: color-mix(in srgb, var(--c) 40%, transparent);
+  background: var(--glass);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, transparent), var(--glass) 60%);
+  transition: border-color .3s, box-shadow .3s;
+}
+.p .top { display: flex; align-items: center; gap: 9px; }
+.p .av { width: 34px; height: 34px; font-size: 15px; }
+.p .name { font-size: 17px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p .crown { position: absolute; top: 8px; right: 10px; font-size: 20px; filter: drop-shadow(0 2px 6px rgba(255, 209, 102, .6)); animation: bob 2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-3px) rotate(-6deg); } }
+.p .count { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 2px; }
+.p .num { font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.p .of { font-size: 15px; color: var(--ink-3); font-weight: 600; }
+.p .rule {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, .25); color: var(--ink-2);
+}
+.bar { position: relative; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, .3); margin: 10px 0 9px; overflow: visible; }
+.bar .fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: 999px; width: 0;
+  background: var(--c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c));
+  transition: width .5s cubic-bezier(.3, 1.4, .5, 1), background .3s;
+}
+.bar .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 2px; opacity: .8; }
+.bar.inf .fill {
+  width: 100% !important;
+  background: linear-gradient(90deg, #ff4d6d, #ffb547, #ffd166, #3ee6a0, #5b8cff, #b69cff, #ff4d6d);
+  background-size: 300% 100%; animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer { to { background-position: 300% 0; } }
+.p .status { font-size: 14px; font-weight: 600; color: var(--ink-2); min-height: 2.5em; line-height: 1.25; }
+.p .hist { font-size: 17px; letter-spacing: 1px; min-height: 22px; margin-top: 6px; white-space: nowrap; overflow: hidden; }
+.p .hist small { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: 0; margin-left: 2px; vertical-align: 2px; }
+.p .undo {
+  margin-top: 8px; appearance: none; background: none; border: 1px solid var(--line); color: var(--ink-3);
+  font: 600 12px var(--font); border-radius: 999px; padding: 6px 10px; cursor: pointer; min-height: 32px;
+}
+.p .undo:disabled { visibility: hidden; }
+.p.warn { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset, 0 10px 30px -14px var(--amber); }
+.p.warn .bar .fill { background: linear-gradient(90deg, #ffd166, var(--amber)); }
+.p.full { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset, 0 10px 30px -12px var(--gold); }
+.p.full .bar .fill { background: linear-gradient(90deg, #fff1c1, var(--gold)); }
+.p.over { border-color: var(--red); animation: alarm 1.4s ease-in-out infinite; }
+.p.over .bar .fill { background: linear-gradient(90deg, #ff8fa3, var(--red)); }
+.p.over .num { color: #ff8fa3; }
+@keyframes alarm { 0%, 100% { box-shadow: 0 0 0 1px var(--red) inset, 0 0 0 0 rgba(255, 77, 109, .5); } 50% { box-shadow: 0 0 0 1px var(--red) inset, 0 0 26px 2px rgba(255, 77, 109, .45); } }
+.p.done { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset, 0 10px 30px -14px var(--green); }
+.p.done .bar .fill { background: linear-gradient(90deg, #b8ffe0, var(--green)); }
+.p.bump .num { animation: bump .5s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+.feed { padding: 6px 14px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.row:last-child { border-bottom: 0; }
+.row time { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 13px; width: 40px; flex: none; }
+.row .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.row b { font-weight: 700; }
+.row .what { color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .e { margin-left: auto; flex: none; }
+.row.undone { opacity: .45; text-decoration: line-through; }
+.empty { color: var(--ink-3); text-align: center; padding: 18px 0; font-size: 15px; }
+
+footer { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 26px; line-height: 1.6; }
+footer .reset {
+  margin-top: 12px; appearance: none; background: none; border: 1px solid var(--line); color: var(--ink-3);
+  font: 600 13px var(--font); border-radius: 999px; padding: 9px 16px; cursor: pointer;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 20;
+  transform: translate(-50%, 140%); opacity: 0;
+  width: max-content; max-width: calc(100vw - 32px);
+  padding: 13px 18px; border-radius: 18px; font-weight: 700; font-size: 16px; text-align: center;
+  background: rgba(20, 10, 45, .92); border: 1px solid var(--c, var(--line));
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .6), 0 0 24px -8px var(--c, transparent);
+  transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), opacity .25s;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.fx { position: fixed; z-index: 30; pointer-events: none; font-size: 26px; will-change: transform, opacity; }
+
+@media (max-width: 370px) {
+  .p .num { font-size: 46px; }
+  .chip span.n { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubbles, .p .crown, .bar.inf .fill, .p.over, .pill.live i { animation: none !important; }
+  .bubbles { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="bubbles" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <h1>The Tally</h1>
+    <div class="sub">Year-end 2026 · who's keeping up?</div>
+    <div class="pill" id="pill" role="status"><i></i><span>Connecting…</span></div>
+  </header>
+
+  <section class="card logger" aria-label="Log a drink">
+    <p class="label">Who's drinking?</p>
+    <div class="who" id="who"></div>
+    <p class="label"><label for="drink">What are we having?</label></p>
+    <div class="select-wrap">
+      <select id="drink">
+        <option value="beer">🍺 Beer</option>
+        <optgroup label="Shooter">
+          <option value="shot1">🥃 Shooter · Single</option>
+          <option value="shot2">🥃 Shooter · Double</option>
+        </optgroup>
+        <optgroup label="Long drink">
+          <option value="long1">🥤 Long drink · Single</option>
+          <option value="long2">🥤 Long drink · Double</option>
+        </optgroup>
+        <option value="cocktail">🍹 Cocktail</option>
+      </select>
+    </div>
+    <button class="cheers" id="cheers" type="button" disabled>Pick yourself first</button>
+  </section>
+
+  <h2>The board</h2>
+  <section class="board" id="board" aria-live="polite"></section>
+
+  <h2>Tonight's rounds</h2>
+  <section class="card feed" id="feed"></section>
+
+  <footer>
+    Doubles count as two. Everything else counts as one.<br>
+    Nobody drives tonight. 🚕
+    <div><button class="reset" id="reset" type="button">Start a new night</button></div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;padding:20px">The Tally needs JavaScript switched on.</p></noscript>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---- The crew and their rules ------------------------------------------
+  const PEOPLE = [
+    { name: "Daniel",  color: "#5b8cff", min: null, max: 5 },
+    { name: "Shannon", color: "#ff5fa2", min: 8,    max: 12 },
+    { name: "Paul",    color: "#3ee6a0", min: null, max: null },   // infinity
+    { name: "Steve",   color: "#ffb547", min: 5,    max: null },
+  ];
+  const TYPES = {
+    beer:     { label: "Beer",                emoji: "🍺",   units: 1 },
+    shot1:    { label: "Single shooter",      emoji: "🥃",   units: 1 },
+    shot2:    { label: "Double shooter",      emoji: "🥃🥃", units: 2 },
+    long1:    { label: "Single long drink",   emoji: "🥤",   units: 1 },
+    long2:    { label: "Double long drink",   emoji: "🥤🥤", units: 2 },
+    cocktail: { label: "Cocktail",            emoji: "🍹",   units: 1 },
+  };
+
+  // ---- Sync: a private channel on the free ntfy.sh relay -------------------
+  // Only a person number, a drink code, an id and a time go over the wire.
+  const RELAY = "https://ntfy.sh/tally-5e770addd06cdb1f";
+  const WINDOW_MS = 16 * 3600 * 1000;   // a night out; older rounds fall away
+  const LS_EVENTS = "tally.events.v1", LS_PENDING = "tally.pending.v1", LS_ME = "tally.me.v1";
+
+  const store = new Map();     // uid -> event
+  let pending = [];            // events not yet confirmed by the relay
+  let me = null, live = false, lastPollOk = 0, es = null;
+  let prevCounts = null;
+
+  const $ = (id) => document.getElementById(id);
+  const has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const uid = () => {
+    const a = new Uint8Array(8);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+  };
+
+  // Anything arriving from the relay is untrusted: accept only the exact shape.
+  function valid(e) {
+    if (!e || typeof e !== "object") return false;
+    if (typeof e.u !== "string" || !/^[a-f0-9]{16}$/.test(e.u)) return false;
+    if (typeof e.ts !== "number" || !isFinite(e.ts)) return false;
+    if (e.k === "d") return Number.isInteger(e.p) && e.p >= 0 && e.p < PEOPLE.length && has(TYPES, e.t);
+    if (e.k === "x") return typeof e.ref === "string" && /^[a-f0-9]{16}$/.test(e.ref);
+    if (e.k === "r") return true;
+    return false;
+  }
+  function clean(e) {
+    const o = { k: e.k, u: e.u, ts: e.ts };
+    if (e.k === "d") { o.p = e.p; o.t = e.t; }
+    if (e.k === "x") o.ref = e.ref;
+    return o;
+  }
+  function ingest(e) {
+    if (!valid(e) || store.has(e.u)) return false;
+    store.set(e.u, clean(e));
+    return true;
+  }
+  function save() {
+    const cutoff = Date.now() - WINDOW_MS;
+    const keep = [...store.values()].filter((e) => e.ts > cutoff);
+    ls.set(LS_EVENTS, keep);
+    ls.set(LS_PENDING, pending);
+  }
+
+  // ---- State ---------------------------------------------------------------
+  function compute() {
+    const now = Date.now(), cutoff = now - WINDOW_MS;
+    const evs = [...store.values()].filter((e) => e.ts > cutoff && e.ts < now + 3600e3);
+    const lastReset = evs.filter((e) => e.k === "r").reduce((m, e) => Math.max(m, e.ts), 0);
+    const undone = new Set(evs.filter((e) => e.k === "x").map((e) => e.ref));
+    const drinks = evs.filter((e) => e.k === "d" && e.ts > lastReset).sort((a, b) => a.ts - b.ts || (a.u < b.u ? -1 : 1));
+    const live = drinks.filter((d) => !undone.has(d.u));
+    const counts = PEOPLE.map(() => 0), hist = PEOPLE.map(() => []);
+    for (const d of live) { counts[d.p] += TYPES[d.t].units; hist[d.p].push(d); }
+    return { drinks, undone, counts, hist };
+  }
+
+  function judge(i, n) {
+    const P = PEOPLE[i];
+    if (P.max == null && P.min == null) {
+      const lines = ["Warming up. No limit, no mercy.", "No limit. Just vibes.", "Infinity minus a few. Keep going.",
+        "Paul's limit is a social construct.", "Someone check on Paul. Actually, don't.", "Paul is the main event."];
+      return { cls: "", text: n === 0 ? "Infinity awaits." : lines[Math.min(lines.length - 1, Math.floor(n / 2))], pct: null };
+    }
+    if (P.min == null) {                                   // Daniel: max only
+      const left = P.max - n;
+      if (n > P.max) return { cls: "over", text: `Over by ${n - P.max}. You set the rule, ${P.name}.`, pct: 1 };
+      if (n === P.max) return { cls: "full", text: "That's the five. Water time. 💧", pct: 1 };
+      if (left === 1) return { cls: "warn", text: "One left. Make it count.", pct: n / P.max };
+      return { cls: "", text: n === 0 ? `Five on the clock.` : `${left} left in the tank.`, pct: n / P.max };
+    }
+    if (P.max == null) {                                   // Steve: min only
+      if (n >= P.min) return { cls: "done", text: n === P.min ? "Target smashed. ✅" : `Target hit, ${n - P.min} bonus.`, pct: 1 };
+      return { cls: "", text: `${P.min - n} to go to hit target.`, pct: n / P.min };
+    }
+    // Shannon: a window
+    if (n > P.max) return { cls: "over", text: `Over the max by ${n - P.max}. Water. Now. 🚨`, pct: 1 };
+    if (n === P.max) return { cls: "full", text: "Twelve. That's the max.", pct: 1 };
+    if (n >= P.min) return { cls: "done", text: `In the zone. ${P.max - n} to the max. 🔥`, pct: n / P.max };
+    return { cls: "", text: `${P.min - n} to go to the minimum.`, pct: n / P.max };
+  }
+  function ruleLabel(P) {
+    if (P.min == null && P.max == null) return "No limit ∞";
+    if (P.min == null) return `Max ${P.max}`;
+    if (P.max == null) return `Min ${P.min}`;
+    return `Min ${P.min} · Max ${P.max}`;
+  }
+  function quip(i, n) {
+    const P = PEOPLE[i];
+    if (i === 0) {
+      if (n > 5) return `Daniel, that's ${n}. This is being noted.`;
+      if (n === 5) return "That's five, Daniel. You set the rule.";
+      if (n === 4) return "One left, Daniel. Choose wisely.";
+      return `Cheers, Daniel! ${5 - n} to go.`;
+    }
+    if (i === 1) {
+      if (n > 12) return "Shannon, that's over the max. Water!";
+      if (n === 12) return "Twelve, Shannon. That's the ceiling.";
+      if (n >= 8) return "Shannon's in the zone. 🔥";
+      return `Cheers, Shannon! ${8 - n} to the minimum.`;
+    }
+    if (i === 3) {
+      if (n === 5) return "Target hit! Steve delivers. ✅";
+      if (n > 5) return "Steve's in bonus territory.";
+      return `Cheers, Steve! ${5 - n} more to target.`;
+    }
+    const p = ["Paul: no limit, no problem.", `Paul's on ${n}. The sky's the limit.`, "Infinity is a long way off, Paul.", "Cheers, Paul! Keep the legend alive."];
+    return p[n % p.length];
+  }
+
+  // ---- Render --------------------------------------------------------------
+  const el = (tag, attrs = {}, kids = []) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "style") n.setAttribute("style", v);
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const c of [].concat(kids)) if (c != null) n.append(c);
+    return n;
+  };
+
+  function renderWho() {
+    const who = $("who");
+    who.replaceChildren(...PEOPLE.map((P, i) => el("button", {
+      class: "chip", type: "button", "aria-pressed": String(me === i), style: `--c:${P.color}`,
+      onclick: () => { me = i; ls.set(LS_ME, i); renderWho(); paintCheers(); },
+    }, [el("span", { class: "av", text: P.name[0] }), el("span", { class: "n", text: P.name })])));
+  }
+  function paintCheers() {
+    const b = $("cheers");
+    if (me == null) { b.disabled = true; b.textContent = "Pick yourself first"; b.style.removeProperty("--c"); return; }
+    b.disabled = false; b.textContent = `Cheers, ${PEOPLE[me].name}! 🥂`; b.style.setProperty("--c", PEOPLE[me].color);
+  }
+
+  function render() {
+    const s = compute();
+    const top = Math.max(...s.counts);
+    const board = $("board");
+    board.replaceChildren(...PEOPLE.map((P, i) => {
+      const n = s.counts[i], j = judge(i, n);
+      const bar = el("div", { class: "bar" + (j.pct == null ? " inf" : "") }, [el("div", { class: "fill", style: `width:${j.pct == null ? 100 : Math.round(j.pct * 100)}%` })]);
+      if (P.min != null && P.max != null) bar.append(el("div", { class: "mark", style: `left:calc(${(P.min / P.max) * 100}% - 1px)`, title: `Minimum ${P.min}` }));
+      const SHOW = 5, h = s.hist[i];
+      const recent = h.slice(-SHOW).map((d) => [...TYPES[d.t].emoji][0]).join("");
+      const more = h.length > SHOW ? el("small", { text: `+${h.length - SHOW}` }) : null;
+      const last = s.hist[i][s.hist[i].length - 1];
+      const card = el("article", { class: `card p ${j.cls}`, style: `--c:${P.color}`, "aria-label": `${P.name}: ${n} drinks` }, [
+        el("div", { class: "top" }, [
+          el("span", { class: "av", text: P.name[0] }),
+          el("span", { class: "name", text: P.name }),
+          top > 0 && n === top ? el("span", { class: "crown", title: "Leading", text: "👑" }) : null,
+        ]),
+        el("div", { class: "count" }, [el("span", { class: "num", text: String(n) }), el("span", { class: "of", text: n === 1 ? "drink" : "drinks" })]),
+        el("span", { class: "rule", text: ruleLabel(P) }),
+        bar,
+        el("div", { class: "status", text: j.text }),
+        el("div", { class: "hist" }, [more, recent || " "]),
+        el("button", { class: "undo", type: "button", onclick: () => undo(i, last) }, ["↶ Undo last"]),
+      ]);
+      if (last == null) card.querySelector(".undo").disabled = true;
+      if (prevCounts && n > prevCounts[i]) card.classList.add("bump");
+      return card;
+    }));
+    prevCounts = s.counts;
+
+    const feed = $("feed");
+    const FEED = 15, older = Math.max(0, s.drinks.length - FEED);
+    const rows = s.drinks.slice(-FEED).reverse().map((d) => {
+      const P = PEOPLE[d.p], T = TYPES[d.t];
+      const t = new Date(d.ts).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Johannesburg" });
+      return el("div", { class: "row" + (s.undone.has(d.u) ? " undone" : ""), style: `--c:${P.color}` }, [
+        el("time", { text: t }), el("span", { class: "dot" }),
+        el("span", { class: "what" }, [el("b", { text: P.name }), ` · ${T.label}`]),
+        el("span", { class: "e", text: T.emoji }),
+      ]);
+    });
+    if (older) rows.push(el("div", { class: "empty", text: `and ${older} earlier round${older === 1 ? "" : "s"}` }));
+    feed.replaceChildren(...(rows.length ? rows : [el("div", { class: "empty", text: "No rounds yet. Someone has to go first." })]));
+  }
+
+  // ---- Actions ---------------------------------------------------------------
+  function push(e) {
+    store.set(e.u, e); pending.push(e); save(); render(); flush();
+  }
+  function logDrink() {
+    if (me == null) return;
+    const t = $("drink").value;
+    if (!has(TYPES, t)) return;
+    push({ k: "d", u: uid(), ts: Date.now(), p: me, t });
+    const n = compute().counts[me];
+    toast(quip(me, n), PEOPLE[me].color);
+    burst($("cheers"), TYPES[t].emoji);
+    if (navigator.vibrate) try { navigator.vibrate(35); } catch {}
+  }
+  function undo(i, last) {
+    if (!last) return;
+    if (!confirm(`Take back ${PEOPLE[i].name}'s last drink (${TYPES[last.t].label})?`)) return;
+    push({ k: "x", u: uid(), ts: Date.now(), ref: last.u });
+    toast(`Undone. ${PEOPLE[i].name} is back on ${compute().counts[i]}.`, PEOPLE[i].color);
+  }
+  function resetNight() {
+    if (!confirm("Start a new night? Everyone goes back to zero, on every phone.")) return;
+    push({ k: "r", u: uid(), ts: Date.now() });
+    toast("Fresh night. Glasses up. 🥂");
+  }
+
+  // ---- Network ----------------------------------------------------------------
+  let flushing = false;
+  async function flush() {
+    if (flushing || !pending.length) return;
+    flushing = true;
+    try {
+      while (pending.length) {
+        const e = pending[0];
+        const r = await fetch(RELAY, { method: "POST", body: JSON.stringify(e) });
+        if (!r.ok) throw new Error("relay " + r.status);
+        pending.shift(); save();
+      }
+      lastPollOk = Date.now();
+    } catch { /* stays queued; retried */ }
+    finally { flushing = false; paintPill(); }
+  }
+  function takeMessage(m) {
+    if (!m || m.event !== "message" || typeof m.message !== "string") return false;
+    try { return ingest(JSON.parse(m.message)); } catch { return false; }
+  }
+  async function poll() {
+    try {
+      const r = await fetch(RELAY + "/json?poll=1&since=all", { cache: "no-store" });
+      if (!r.ok) throw new Error("poll " + r.status);
+      const text = await r.text();
+      let changed = false;
+      for (const line of text.split("\n")) { if (!line.trim()) continue; try { changed = takeMessage(JSON.parse(line)) || changed; } catch {} }
+      lastPollOk = Date.now();
+      if (changed) { save(); render(); }
+    } catch {}
+    paintPill();
+  }
+  function listen() {
+    if (!("EventSource" in window)) return;
+    try { if (es) es.close(); } catch {}
+    try {
+      es = new EventSource(RELAY + "/sse?since=all");
+      es.onopen = () => { live = true; paintPill(); };
+      es.onmessage = (ev) => {
+        try { if (takeMessage(JSON.parse(ev.data))) { save(); render(); } } catch {}
+      };
+      es.onerror = () => { live = false; paintPill(); };
+    } catch { live = false; }
+  }
+  function paintPill() {
+    const ok = live || Date.now() - lastPollOk < 90e3;
+    const p = $("pill");
+    p.classList.toggle("live", ok);
+    p.lastElementChild.textContent = ok
+      ? (pending.length ? "Live · sending…" : "Live on every phone")
+      : (pending.length ? `Offline · ${pending.length} saved on this phone` : "Offline · counting on this phone");
+  }
+
+  // ---- Fun bits -----------------------------------------------------------------
+  let toastTimer;
+  function toast(msg, color) {
+    const t = $("toast");
+    t.textContent = msg;
+    if (color) t.style.setProperty("--c", color); else t.style.removeProperty("--c");
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  function burst(from, emoji) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = from.getBoundingClientRect();
+    const glyphs = [...new Set([...emoji, "✨", "🎉", "🥂"])];
+    for (let k = 0; k < 16; k++) {
+      const s = el("span", { class: "fx", text: glyphs[k % glyphs.length] });
+      s.style.left = (r.left + r.width / 2 - 13) + "px";
+      s.style.top = (r.top + r.height / 2 - 13) + "px";
+      document.body.append(s);
+      const dx = (Math.random() - .5) * Math.min(innerWidth, 520), dy = -(120 + Math.random() * 260), rot = (Math.random() - .5) * 540;
+      const a = s.animate([
+        { transform: "translate(0,0) scale(.6) rotate(0deg)", opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1.15) rotate(${rot}deg)`, opacity: 1, offset: .7 },
+        { transform: `translate(${dx * 1.1}px, ${dy + 90}px) scale(.9) rotate(${rot * 1.2}deg)`, opacity: 0 },
+      ], { duration: 1100 + Math.random() * 500, easing: "cubic-bezier(.2,.8,.3,1)" });
+      a.onfinish = () => s.remove();
+    }
+  }
+  function bubbles() {
+    const host = document.querySelector(".bubbles");
+    for (let k = 0; k < 14; k++) {
+      const b = document.createElement("span"), size = 6 + Math.random() * 18;
+      b.style.width = b.style.height = size + "px";
+      b.style.left = Math.random() * 100 + "%";
+      b.style.animationDuration = 9 + Math.random() * 12 + "s";
+      b.style.animationDelay = -Math.random() * 20 + "s";
+      host.append(b);
+    }
+  }
+
+  // ---- Boot ------------------------------------------------------------------------
+  for (const e of ls.get(LS_EVENTS, [])) ingest(e);
+  pending = ls.get(LS_PENDING, []).filter(valid).map(clean);
+  for (const e of pending) store.set(e.u, e);
+  const savedMe = ls.get(LS_ME, null);
+  me = Number.isInteger(savedMe) && savedMe >= 0 && savedMe < PEOPLE.length ? savedMe : null;
+
+  $("cheers").addEventListener("click", logDrink);
+  $("reset").addEventListener("click", resetNight);
+  renderWho(); paintCheers(); bubbles(); render(); paintPill();
+  listen(); poll(); flush();
+  setInterval(() => { if (!live) poll(); flush(); paintPill(); }, 30e3);
+  setInterval(render, 60e3);  // rounds older than the night fall away
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); flush(); if (!es || es.readyState === 2) listen(); } });
+  addEventListener("online", () => { poll(); flush(); listen(); });
+})();
+</script>
+</body>
+</html>
