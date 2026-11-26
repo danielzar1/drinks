@@ -273,7 +273,7 @@ footer .reset {
   <section class="card feed" id="feed"></section>
 
   <footer>
-    Doubles count as two. Everything else counts as one.<br>
+    Every drink counts as one, doubles included.<br>
     Nobody drives tonight. 🚕
     <div><button class="reset" id="reset" type="button">Start a new night</button></div>
   </footer>
@@ -295,9 +295,9 @@ footer .reset {
   const TYPES = {
     beer:     { label: "Beer",                emoji: "🍺",   units: 1 },
     shot1:    { label: "Single shooter",      emoji: "🥃",   units: 1 },
-    shot2:    { label: "Double shooter",      emoji: "🥃🥃", units: 2 },
+    shot2:    { label: "Double shooter",      emoji: "🥃🥃", units: 1 },
     long1:    { label: "Single long drink",   emoji: "🥤",   units: 1 },
-    long2:    { label: "Double long drink",   emoji: "🥤🥤", units: 2 },
+    long2:    { label: "Double long drink",   emoji: "🥤🥤", units: 1 },
     cocktail: { label: "Cocktail",            emoji: "🍹",   units: 1 },
   };
 
